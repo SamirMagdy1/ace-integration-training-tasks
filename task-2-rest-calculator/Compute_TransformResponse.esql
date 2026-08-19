@@ -1,0 +1,44 @@
+CREATE COMPUTE MODULE Compute_TransformResponse
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE backendType  CHARACTER;
+		DECLARE backendValue CHARACTER;
+
+		-- Store the raw response body exactly as it came back from the backend
+		SET Environment.Log.ServiceResBody = TreeToJSONString(InputRoot);
+		
+		SET backendType  = InputRoot.JSON.Data.type;
+		SET backendValue = InputRoot.JSON.Data.value;
+
+		IF backendType = 'VALUE' THEN
+			-- Success case
+			SET OutputRoot.JSON.Data.statusCode = 200;
+			SET OutputRoot.JSON.Data.message    = 'success';
+			SET OutputRoot.JSON.Data.requestId  = Environment.Calc.RequestId;
+			SET OutputRoot.JSON.Data.result     = CAST(backendValue AS INTEGER);
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 200;
+		ELSE
+			-- backendType = 'ERROR' or 'INPUT_ERROR'
+			SET OutputRoot.JSON.Data.statusCode   = 400;
+			SET OutputRoot.JSON.Data.message      = 'Failed';
+			SET OutputRoot.JSON.Data.requestId    = Environment.Calc.RequestId;
+			SET OutputRoot.JSON.Data.errorMessage = backendValue;
+			SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 400;
+		END IF;
+
+		-- Store the final response body exactly as it will be sent back to the caller
+		SET Environment.Log.OgResBody = TreeToJSONString(OutputRoot);
+		
+		-- Log the full transaction now that we have all pieces
+		CALL LogToDatabase(
+			Environment.Calc.RequestId,
+			Environment.Log.OgReqBody,
+			Environment.Log.ServiceReqBody,
+			Environment.Log.ServiceResBody,
+			Environment.Log.OgResBody,
+			''
+		);
+
+		RETURN TRUE;
+	END;
+END MODULE;

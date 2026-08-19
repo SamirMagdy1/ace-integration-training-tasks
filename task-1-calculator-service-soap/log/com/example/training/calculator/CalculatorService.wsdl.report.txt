@@ -1,0 +1,7 @@
+
+
+Importing file: D:\NTI-HireReady\ValleysoftTasks\Task1\schema\CalculatorService.wsdl
+
+Parsing wsdl binding {http://training.example.com/Calculator}CalculatorServiceHttpBinding.
+Parsing wsdl binding input Calculate.
+Parsing wsdl binding output Calculate.

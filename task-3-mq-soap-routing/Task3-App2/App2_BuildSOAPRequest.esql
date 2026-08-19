@@ -1,0 +1,155 @@
+CREATE COMPUTE MODULE App2_BuildSOAPRequest
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET Environment.Log.JsonRequest =
+		    CAST(InputRoot.BLOB.BLOB AS CHARACTER CCSID 1208);
+		    
+		-- 1. Copy Properties & LocalEnvironment
+		SET OutputRoot.Properties = InputRoot.Properties;
+		SET OutputLocalEnvironment = InputLocalEnvironment;
+		SET OutputLocalEnvironment.Destination.HTTP = NULL;
+
+		DELETE FIELD Environment.JSON;
+		CREATE LASTCHILD OF Environment DOMAIN 'JSON'
+		PARSE(
+			InputRoot.BLOB.BLOB,
+			InputRoot.Properties.Encoding,
+			InputRoot.Properties.CodedCharSetId
+		);
+
+
+
+		DECLARE requestId CHARACTER Environment.JSON.Data.requestId;
+		DECLARE opCode CHARACTER Environment.JSON.Data.operation;
+		DECLARE elementName CHARACTER '';
+		DECLARE errorMsg CHARACTER '';
+
+		SET Environment.Variables.HTTP_ID_STR = CAST(Environment.JSON.Data._httpId AS CHARACTER);
+		SET Environment.Variables.requestId = COALESCE(requestId, 'UNKNOWN');
+
+		-- Validation 1: No empty fields
+		IF requestId IS NULL OR TRIM(requestId) = '' THEN
+			SET errorMsg = 'requestId is required and cannot be empty';
+		ELSEIF opCode IS NULL OR TRIM(opCode) = '' THEN
+			SET errorMsg = 'operation is required and cannot be empty';
+		ELSEIF Environment.JSON.Data.Num1 IS NULL THEN
+			SET errorMsg = 'Num1 is required and cannot be empty';
+		ELSEIF Environment.JSON.Data.Num2 IS NULL THEN
+			SET errorMsg = 'Num2 is required and cannot be empty';
+		END IF;
+
+		-- Validation 2: Num1, Num2 must be integers only
+		IF errorMsg = '' THEN
+			DECLARE num1Str CHARACTER CAST(Environment.JSON.Data.Num1 AS CHARACTER);
+			DECLARE num2Str CHARACTER CAST(Environment.JSON.Data.Num2 AS CHARACTER);
+
+			IF NOT IsInteger(num1Str) THEN
+				SET errorMsg = 'Num1 must be an integer value';
+			ELSEIF NOT IsInteger(num2Str) THEN
+				SET errorMsg = 'Num2 must be an integer value';
+			END IF;
+		END IF;
+
+		-- Validation 3: operation must be one of ADD, SUB, MUL, DIV (min length 3)
+		IF errorMsg = '' THEN
+			IF LENGTH(TRIM(opCode)) < 3 THEN
+				SET errorMsg = 'operation must be at least 3 characters';
+			ELSE
+				CASE UPPER(TRIM(opCode))
+					WHEN 'ADD' THEN
+						SET elementName = 'Add';
+					WHEN 'SUB' THEN
+						SET elementName = 'Subtract';
+					WHEN 'MUL' THEN
+						SET elementName = 'Multiply';
+					WHEN 'DIV' THEN
+						SET elementName = 'Divide';
+					ELSE
+						SET errorMsg = 'operation must be one of: ADD, SUB, MUL, DIV';
+				END CASE;
+			END IF;
+		END IF;
+
+		-- Validation 4: Prevent division by zero
+		IF errorMsg = '' AND elementName = 'Divide' THEN
+			IF CAST(Environment.JSON.Data.Num2 AS INTEGER) = 0 THEN
+				SET errorMsg = 'Division by zero is not allowed';
+			END IF;
+		END IF;
+
+		IF errorMsg <> '' THEN
+			THROW USER EXCEPTION MESSAGE 9455 VALUES(errorMsg);
+		END IF;
+
+		DECLARE num1 INTEGER CAST(Environment.JSON.Data.Num1 AS INTEGER);
+		DECLARE num2 INTEGER CAST(Environment.JSON.Data.Num2 AS INTEGER);
+
+		SET Environment.Variables.elementName = elementName || 'Response';
+
+		SET OutputRoot.HTTPRequestHeader."Content-Type" = 'text/xml; charset=utf-8';
+		SET OutputRoot.HTTPRequestHeader.Host = 'www.dneonline.com';
+		SET OutputRoot.HTTPRequestHeader."SOAPAction" = 'http://tempuri.org/' || elementName;
+
+		DECLARE soapenv NAMESPACE 'http://schemas.xmlsoap.org/soap/envelope/';
+		DECLARE tem NAMESPACE 'http://tempuri.org/';
+
+		CREATE LASTCHILD OF OutputRoot DOMAIN 'XMLNSC';
+		CREATE LASTCHILD OF OutputRoot.XMLNSC NAME 'soapenv:Envelope';
+
+		SET OutputRoot.XMLNSC."soapenv:Envelope".(XMLNSC.NamespaceDecl)xmlns:soapenv = soapenv;
+		SET OutputRoot.XMLNSC."soapenv:Envelope".(XMLNSC.NamespaceDecl)xmlns:tem = tem;
+
+		CREATE LASTCHILD OF OutputRoot.XMLNSC."soapenv:Envelope" NAME 'soapenv:Header';
+		CREATE LASTCHILD OF OutputRoot.XMLNSC."soapenv:Envelope" NAME 'soapenv:Body';
+
+		DECLARE bodyRef REFERENCE TO OutputRoot.XMLNSC."soapenv:Envelope"."soapenv:Body";
+		DECLARE opRef REFERENCE TO bodyRef;
+		CREATE LASTCHILD OF bodyRef AS opRef NAMESPACE tem NAME elementName;
+
+		SET opRef.tem:intA = num1;
+		SET opRef.tem:intB = num2;
+		
+		DECLARE soapReqBlob BLOB;
+		
+		SET soapReqBlob = ASBITSTREAM(
+		    OutputRoot.XMLNSC,
+		    InputRoot.Properties.Encoding,
+		    InputRoot.Properties.CodedCharSetId
+		);
+		
+		SET Environment.Log.SoapRequest =
+		    CAST(soapReqBlob AS CHARACTER CCSID 1208);
+
+		RETURN TRUE;
+	END;
+
+	CREATE FUNCTION IsInteger(IN txt CHARACTER) RETURNS BOOLEAN
+	BEGIN
+		IF txt IS NULL OR LENGTH(txt) = 0 THEN
+			RETURN FALSE;
+		END IF;
+
+		DECLARE i INTEGER 1;
+		DECLARE ch CHARACTER;
+		DECLARE startPos INTEGER 1;
+
+		SET ch = SUBSTRING(txt FROM 1 FOR 1);
+		IF ch = '-' THEN
+			IF LENGTH(txt) = 1 THEN
+				RETURN FALSE;
+			END IF;
+			SET startPos = 2;
+		END IF;
+
+		SET i = startPos;
+		WHILE i <= LENGTH(txt) DO
+			SET ch = SUBSTRING(txt FROM i FOR 1);
+			IF ch < '0' OR ch > '9' THEN
+				RETURN FALSE;
+			END IF;
+			SET i = i + 1;
+		END WHILE;
+
+		RETURN TRUE;
+	END;
+END MODULE;

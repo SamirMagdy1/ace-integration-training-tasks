@@ -1,0 +1,9 @@
+CREATE COMPUTE MODULE BuildJsonReply
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputRoot.Properties = InputRoot.Properties;
+		-- Pass the JSON response directly from APIC back to Postman
+		SET OutputRoot.JSON.Data = InputRoot.JSON.Data;
+		RETURN TRUE;
+	END;
+END MODULE;

@@ -1,0 +1,60 @@
+CREATE COMPUTE MODULE Task2InputFailureHandler_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE excText  CHARACTER;
+		DECLARE fieldRef CHARACTER;
+		DECLARE reqId    CHARACTER;
+
+		SET excText =
+		    InputExceptionList
+		        .ParserException[1]
+		        .ParserException[1]
+		        .ParserException[1]
+		        .ParserException[1]
+		        .Insert[1].Text;
+
+		SET fieldRef =
+		    InputExceptionList
+		        .ParserException[1]
+		        .ParserException[1]
+		        .ParserException[1]
+		        .ParserException[1]
+		        .Insert[2].Text;
+
+		IF excText IS NOT NULL THEN
+			IF fieldRef IS NOT NULL THEN
+				SET excText = excText || ' (field: ' || fieldRef || ')';
+			END IF;
+		ELSE
+			-- Fallback for a shallower/different exception shape
+			SET excText = COALESCE(
+				InputExceptionList.RecoverableException[1].ParserException[1].Text,
+				InputExceptionList.RecoverableException[1].Text,
+				'Invalid request payload');
+		END IF;
+
+		-- Try to recover the requestId directly from the raw input,
+		-- since this path never reaches Compute_MapToBackendRequest
+		SET reqId = COALESCE(InputRoot.JSON.Data.requestId, '');
+
+		SET OutputRoot.JSON.Data.statusCode   = 400;
+		SET OutputRoot.JSON.Data.message      = 'Failed';
+		SET OutputRoot.JSON.Data.requestId    = reqId;
+		SET OutputRoot.JSON.Data.errorMessage = excText;
+
+		-- Set the actual HTTP status code returned to the caller
+		SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 400;
+
+		-- Log this failed transaction
+		CALL LogToDatabase(
+			reqId,
+			TreeToJSONString(InputRoot),
+			'',
+			'',
+			TreeToJSONString(OutputRoot),
+			excText
+		);
+
+		RETURN TRUE;
+	END;
+END MODULE;

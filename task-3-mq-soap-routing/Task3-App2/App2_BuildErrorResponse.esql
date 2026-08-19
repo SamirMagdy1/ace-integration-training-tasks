@@ -1,0 +1,42 @@
+CREATE COMPUTE MODULE App2_BuildErrorResponse
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE errText CHARACTER 'Validation error';
+		DECLARE textVal CHARACTER
+			InputExceptionList.RecoverableException.RecoverableException.UserException.Insert.Text;
+
+		IF textVal IS NOT NULL AND textVal <> '' THEN
+			SET errText = textVal;
+		END IF;
+
+		CREATE NEXTSIBLING OF OutputRoot.Properties DOMAIN 'MQMD';
+		SET OutputRoot.MQMD.Format = 'MQSTR';
+
+		SET OutputRoot.Properties.MessageDomain = 'JSON';
+		SET OutputRoot.JSON.Data.statusCode = 400;
+		SET OutputRoot.JSON.Data.message = errText;
+		SET OutputRoot.JSON.Data.requestId = COALESCE(Environment.Variables.requestId, 'UNKNOWN');
+
+		SET OutputRoot.JSON.Data._httpId = COALESCE(Environment.Variables.HTTP_ID_STR, '');
+		
+		---------------------------------------
+		DECLARE jsonRespBlob BLOB;
+
+		SET jsonRespBlob = ASBITSTREAM(
+		    OutputRoot.JSON,
+		    InputRoot.Properties.Encoding,
+		    InputRoot.Properties.CodedCharSetId
+		);
+		
+		SET Environment.Log.JsonResponse =
+		    CAST(jsonRespBlob AS CHARACTER CCSID 1208);
+		    
+		SET Environment.Log.requestId = Environment.JSON.Data.requestId;
+		SET Environment.Log.Status = 'FAILED';
+		
+		SET Environment.Response.JSON = OutputRoot.JSON;
+		--------------------------------------
+
+		RETURN TRUE;
+	END;
+END MODULE;

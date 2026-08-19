@@ -1,0 +1,27 @@
+CREATE COMPUTE MODULE Build_Error_Response
+CREATE FUNCTION Main() RETURNS BOOLEAN
+BEGIN
+    DECLARE cal NAMESPACE 'http://CalculatorService';
+    DELETE FIELD OutputRoot;
+    SET OutputRoot.XMLNSC.Envelope.(XMLNSC.NamespaceDecl)xmlns:soapenv =
+        'http://schemas.xmlsoap.org/soap/envelope/';
+    SET OutputRoot.XMLNSC.Envelope.(XMLNSC.NamespaceDecl)xmlns:cal =
+        'http://CalculatorService';
+    SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.requestId =
+        COALESCE(Environment.Variables.requestId,'');
+    SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.responseCode =
+        '500';
+    SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.responseMessage =
+        COALESCE(Environment.Error.Message,'Internal Server Error');
+
+    SET Environment.DBLog.RequestID   = Environment.Variables.requestId;
+    SET Environment.DBLog.Operation   = Environment.Variables.operation;
+    SET Environment.DBLog.ResponsePayload = CAST(ASBITSTREAM(OutputRoot.XMLNSC) AS CHARACTER CCSID 1208);
+    SET Environment.DBLog.ExceptionList   = COALESCE(Environment.Error.Message,'Internal Server Error');
+
+    RETURN TRUE;
+END;
+END MODULE;
+
+
+

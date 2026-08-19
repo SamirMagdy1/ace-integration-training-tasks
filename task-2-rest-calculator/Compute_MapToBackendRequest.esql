@@ -1,0 +1,45 @@
+CREATE COMPUTE MODULE Compute_MapToBackendRequest
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE opIn  CHARACTER;
+		DECLARE opOut CHARACTER;
+
+		-- Store the original incoming request body as-is, before any transformation
+		SET Environment.Log.OgReqBody = TreeToJSONString(InputRoot);
+
+		-- Keep the requestId available early, so it's ready for logging
+		-- even if validation fails below
+		SET Environment.Calc.RequestId = InputRoot.JSON.Data.requestId;
+
+		SET opIn = UPPER(InputRoot.JSON.Data.operation);
+
+        -- Validate division by zero
+        IF opIn = 'DIV' AND InputRoot.JSON.Data.Num2 = 0 THEN
+			-- Log the failed transaction before throwing, since execution
+			-- stops immediately after THROW
+            THROW USER EXCEPTION
+			    VALUES(
+			        'Division by zero is not allowed.',
+			        'Num2'
+			    );
+        END IF;
+
+		-- Map my API's operation values -> backend's expected operation values
+		CASE opIn
+			WHEN 'ADD' THEN SET opOut = 'plus';
+			WHEN 'SUB' THEN SET opOut = 'minus';
+			WHEN 'MUL' THEN SET opOut = 'times';
+			WHEN 'DIV' THEN SET opOut = 'divide';
+		END CASE;
+
+		-- Build the backend's expected body:
+		SET OutputRoot.JSON.Data.operation = opOut;
+		SET OutputRoot.JSON.Data.left      = CAST(InputRoot.JSON.Data.Num1 AS CHARACTER);
+		SET OutputRoot.JSON.Data.right     = CAST(InputRoot.JSON.Data.Num2 AS CHARACTER);
+
+		-- Store the request body
+		SET Environment.Log.ServiceReqBody = TreeToJSONString(OutputRoot);
+
+		RETURN TRUE;
+	END;
+END MODULE;

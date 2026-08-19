@@ -1,0 +1,31 @@
+CREATE COMPUTE MODULE Compute_ErrorHandler
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputLocalEnvironment = InputLocalEnvironment;
+		
+		IF EXISTS(Environment.SavedCorrelationID[]) THEN
+			SET OutputLocalEnvironment.REST.Response.CorrelationID = Environment.SavedCorrelationID;
+		END IF;
+
+		SET OutputRoot.HTTPReplyHeader."Content-Type" = 'application/json';
+		SET OutputRoot.HTTPReplyHeader."X-HTTP-Response-Status-Code" = '500';
+
+		DECLARE errMsg CHARACTER 'Aggregation failed - unknown error';
+		DECLARE ref REFERENCE TO InputRoot.ExceptionList;
+
+		IF LASTMOVE(ref) THEN
+			MOVE ref FIRSTCHILD;
+			WHILE LASTMOVE(ref) AND FIELDNAME(ref) <> 'Text' DO
+				MOVE ref FIRSTCHILD;
+			END WHILE;
+			IF LASTMOVE(ref) THEN
+				SET errMsg = FIELDVALUE(ref);
+			END IF;
+		END IF;
+
+		SET OutputRoot.JSON.Data.status = 'ERROR';
+		SET OutputRoot.JSON.Data.message = errMsg;
+
+		RETURN TRUE;
+	END;
+END MODULE;

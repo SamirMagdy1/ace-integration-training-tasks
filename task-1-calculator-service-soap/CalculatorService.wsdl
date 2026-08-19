@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" name="CalculatorService" targetNamespace="http://training.example.com/Calculator" xmlns:cal="http://training.example.com/Calculator" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <wsdl:documentation>
+    <wsdl:appinfo source="WMQI_APPINFO">
+      <MRWSDLAppInfo imported="true">
+        <binding hasEncoding="false" imported="true" name="CalculatorServiceHttpBinding" originalBindingStyle="document"/>
+      </MRWSDLAppInfo>
+    </wsdl:appinfo>
+  </wsdl:documentation>
+
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://training.example.com/Calculator">
+<xsd:include schemaLocation="CalculatorService.xsd"/>
+</xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="CalculatorRequestMessage">
+    <wsdl:part element="cal:CalculatorRequest" name="parameters"/>
+  </wsdl:message>
+  <wsdl:message name="CalculatorResponseMessage">
+    <wsdl:part element="cal:CalculatorResponse" name="parameters"/>
+  </wsdl:message>
+
+  <wsdl:portType name="CalculatorPortType">
+    <wsdl:operation name="Calculate">
+      <wsdl:input message="cal:CalculatorRequestMessage"/>
+      <wsdl:output message="cal:CalculatorResponseMessage"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="CalculatorServiceHttpBinding" type="cal:CalculatorPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="Calculate">
+      <soap:operation soapAction="http://training.example.com/Calculator/Calculate"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="CalculatorService">
+    <wsdl:port binding="cal:CalculatorServiceHttpBinding" name="CalculatorServiceHttpPort">
+      <soap:address location="http://localhost:8080/ws/calculator"/>
+    </wsdl:port>
+  </wsdl:service>
+
+</wsdl:definitions>

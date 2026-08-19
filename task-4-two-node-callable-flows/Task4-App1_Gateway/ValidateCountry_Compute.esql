@@ -1,0 +1,23 @@
+CREATE COMPUTE MODULE ValidateCountry_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE vRequestId CHARACTER;
+		DECLARE vCountry CHARACTER;
+		
+		SET vRequestId = FIELDVALUE(InputRoot.XMLNSC.root.requestId);
+		SET vCountry   = FIELDVALUE(InputRoot.XMLNSC.root.country);
+		
+		SET Environment.RequestContext.requestId = vRequestId;
+		SET Environment.RequestContext.country   = vCountry;
+		
+		IF vCountry IS NULL OR vCountry = '' THEN
+			SET Environment.RequestContext.isValid = FALSE;
+		ELSE
+			SET Environment.RequestContext.isValid = TRUE;
+		END IF;
+		
+		SET OutputRoot = InputRoot;
+		
+		RETURN TRUE;
+	END;
+END MODULE;

@@ -1,0 +1,54 @@
+CREATE COMPUTE MODULE ProcessResponse_Compute
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        -- 1. Copy Properties
+        SET OutputRoot.Properties = InputRoot.Properties;
+
+        DECLARE correlationId CHARACTER Environment.Variables.CorrelationId;
+        DECLARE reqAction CHARACTER Environment.Variables.Action;
+
+        -- 2. Extract Result from Backend JSON Response
+        DECLARE resultVal INT;
+        IF InputRoot.JSON.Data.result IS NOT NULL THEN
+            SET resultVal = InputRoot.JSON.Data.result;
+        ELSEIF InputRoot.JSON.Data.AddResult IS NOT NULL THEN
+            SET resultVal = InputRoot.JSON.Data.AddResult;
+        ELSEIF InputRoot.JSON.Data.SubtractResult IS NOT NULL THEN
+            SET resultVal = InputRoot.JSON.Data.SubtractResult;
+        ELSEIF InputRoot.JSON.Data.MultiplyResult IS NOT NULL THEN
+            SET resultVal = InputRoot.JSON.Data.MultiplyResult;
+        END IF;
+
+        -- 3. Log Backend Response (res_json) if enabled
+        DECLARE backendResJsonPayload CHARACTER;
+        IF Environment.Config.logging.logBackendResponse = TRUE THEN
+            SET backendResJsonPayload = CAST(ASBITSTREAM(InputRoot.JSON CCSID 1208) AS CHARACTER CCSID 1208);
+        ELSE
+            SET backendResJsonPayload = NULL;
+        END IF;
+
+        -- 4. Build Output SOAP Response according to WSDL
+        CREATE LASTCHILD OF OutputRoot DOMAIN('XMLNSC');
+        SET OutputRoot.XMLNSC.tns:CalculateResponse.(XMLNSC.NamespaceDecl)xmlns:tns = 'http://com.ibm.ace/calculator/gateway';
+        SET OutputRoot.XMLNSC.tns:CalculateResponse.result = resultVal;
+        SET OutputRoot.XMLNSC.tns:CalculateResponse.status = 'SUCCESS';
+
+        -- 5. Log Frontend Response (res_soap) if enabled
+        DECLARE frontendResSoapPayload CHARACTER;
+        IF Environment.Config.logging.logFrontendResponse = TRUE THEN
+            SET frontendResSoapPayload = CAST(ASBITSTREAM(OutputRoot.XMLNSC CCSID 1208) AS CHARACTER CCSID 1208);
+        ELSE
+            SET frontendResSoapPayload = NULL;
+        END IF;
+
+		-- 6. Update DB Record with Responses using PASSTHRU
+        PASSTHRU(
+            'UPDATE APP1_PAYLOAD_LOGS SET RES_JSON = ?, RES_SOAP = ? WHERE CORRELATION_ID = ?',
+            backendResJsonPayload,
+            frontendResSoapPayload,
+            correlationId
+        );
+
+        RETURN TRUE;
+    END;
+END MODULE;

@@ -1,0 +1,22 @@
+
+
+Importing file: D:\NTI-HireReady\ValleysoftTasks\Task1\CalculatorService.wsdl
+
+The WSDL import will proceed with bindings CalculatorServiceHttpBinding.
+Creating wsdl schema document for file:///D:/NTI-HireReady/ValleysoftTasks/Task1/CalculatorService.wsdl.
+Parsing wsdl binding {http://CalculatorService}CalculatorServiceHttpBinding.
+Parsing wsdl binding input CalculatorRequest.
+Parsing wsdl binding output CalculatorRequest.
+Processing doc style for operation CalculatorRequest.
+Populating WSDL schema CalculatorService.xsd.
+Creating file CalculatorService.xsd in the workspace.
+Creating file /CalculatorService/CalculatorService_InlineSchema1.xsd in the workspace.
+Copying source WSDL CalculatorService.wsdl to CalculatorService.wsdl.
+
+Elapsed time processing this message definition file: 0.611 seconds
+Number of warnings for this message definition file: 0
+
+
+Number of files processed: 1
+
+

@@ -1,0 +1,31 @@
+# --- IBM ACE Toolkit / Eclipse workspace metadata ---
+.metadata/
+.settings/
+.project.bak/
+
+# --- Build / deployment artifacts ---
+bin/
+*.bar
+*.jar
+build/
+gen/
+
+# --- Toolkit temp / cache ---
+.recommenders/
+.checkstyle
+*.log
+
+# --- Java build output ---
+# *.class
+
+# --- OS / Editor junk ---
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# --- Sensitive / environment-specific config ---
+*.credentials
+*.env
+serverconf.yaml
+setdbparms.txt

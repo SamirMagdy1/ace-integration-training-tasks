@@ -1,0 +1,125 @@
+openapi: 3.0.3
+info:
+  title: Calculator Integration API
+  description: |-
+    Front-facing REST API exposed by IBM ACE. Accepts requestId, Num1, Num2, and operation,
+    performs the calculation via a backend callout to the Simple Test Calculator API,
+    and returns a standardized success or error response.
+  version: "1.0"
+servers:
+  - url: https://your-ace-integration-server/apps/api
+    description: IBM ACE Integration Server endpoint
+paths:
+  /calculator/calculate:
+    post:
+      summary: Perform a calculation
+      description: Accepts two operands and an operation, and returns the calculated result.
+      operationId: calculate
+      requestBody:
+        description: Calculation request payload
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculationRequest'
+            example:
+              requestId: "REQ-1001"
+              Num1: 10
+              Num2: 5
+              operation: "ADD"
+      responses:
+        '200':
+          description: Successful Calculation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculationSuccessResponse'
+              example:
+                statusCode: 200
+                message: "success"
+                requestId: "REQ-1001"
+                result: 15
+        '400':
+          description: Invalid Input / Failed Calculation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalculationErrorResponse'
+              example:
+                statusCode: 400
+                message: "Failed"
+                requestId: "REQ-1001"
+                errorMessage: "Invalid operation type supplied"
+components:
+  schemas:
+    CalculationRequest:
+      type: object
+      required:
+        - requestId
+        - Num1
+        - Num2
+        - operation
+      properties:
+        requestId:
+          type: string
+          minLength: 1
+          example: "REQ-1001"
+          description: Unique identifier for the request, echoed back in the response.
+        Num1:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9999999999
+          example: 10
+          description: >-
+            The first operand. Required (minOccurs=1). Must be a non-negative
+            integer equivalent to 1-10 digits in length.
+        Num2:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9999999999
+          example: 5
+          description: >-
+            The second operand. Required (minOccurs=1). Must be a non-negative
+            integer equivalent to 1-10 digits in length.
+        operation:
+          type: string
+          minLength: 3
+          enum: [ADD, add, SUB, sub, MUL, mul, DIV, div]
+          example: "ADD"
+          description: The arithmetic operation to perform.
+
+    CalculationSuccessResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          example: 200
+        message:
+          type: string
+          example: "success"
+        requestId:
+          type: string
+          example: "REQ-1001"
+        result:
+          type: number
+          example: 15
+          description: The calculated result.
+
+    CalculationErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: "Failed"
+        requestId:
+          type: string
+          example: "REQ-1001"
+        errorMessage:
+          type: string
+          example: "Invalid operation type supplied"
+          description: Description of what went wrong.

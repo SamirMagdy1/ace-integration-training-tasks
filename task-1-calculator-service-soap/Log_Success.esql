@@ -1,0 +1,16 @@
+CREATE COMPUTE MODULE Log_Success
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        SET OutputRoot = InputRoot;
+
+        PASSTHRU 'INSERT INTO CALC_LOG (REQUEST_ID, OPERATION, REQUEST_PAYLOAD, RESPONSE_PAYLOAD, EXCEPTION_LIST) VALUES (?, ?, ?, ?, ?)'
+                 TO Database.CalcLogDB
+                 VALUES(Environment.DBLog.RequestID,
+                        Environment.DBLog.Operation,
+                        Environment.DBLog.RequestPayload,
+                        Environment.DBLog.ResponsePayload,
+                        Environment.DBLog.ExceptionList);
+
+        RETURN TRUE;
+    END;
+END MODULE;

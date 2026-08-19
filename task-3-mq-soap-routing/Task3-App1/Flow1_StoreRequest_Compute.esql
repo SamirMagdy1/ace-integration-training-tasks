@@ -1,0 +1,16 @@
+CREATE COMPUTE MODULE Flow1_StoreRequest_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputRoot.Properties = InputRoot.Properties;
+
+		CREATE NEXTSIBLING OF OutputRoot.Properties DOMAIN 'MQMD';
+		SET OutputRoot.MQMD.Format = 'MQSTR';
+
+		SET OutputRoot.JSON.Data = InputRoot.JSON.Data;
+
+		-- نخزن الـ RequestIdentifier الكامل كـ نص base64 جوا الرسالة نفسها
+		SET OutputRoot.JSON.Data._httpId = BASE64ENCODE(InputLocalEnvironment.Destination.HTTP.RequestIdentifier);
+
+		RETURN TRUE;
+	END;
+END MODULE;

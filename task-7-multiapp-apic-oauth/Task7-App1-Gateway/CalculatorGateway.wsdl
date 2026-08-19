@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" name="CalculatorGateway" targetNamespace="http://com.ibm.ace/calculator/gateway" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://com.ibm.ace/calculator/gateway" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <wsdl:documentation>
+    <wsdl:appinfo source="WMQI_APPINFO">
+      <MRWSDLAppInfo imported="true">
+        <generatedXSD location="CalculatorGateway_InlineSchema1.xsd"/>
+        <binding hasEncoding="false" imported="true" name="CalculatorGatewayBinding" originalBindingStyle="document"/>
+      </MRWSDLAppInfo>
+    </wsdl:appinfo>
+  </wsdl:documentation>
+
+    <wsdl:types>
+        
+            <xsd:schema targetNamespace="http://com.ibm.ace/calculator/gateway" xmlns:ibmSchExtn="http://www.ibm.com/schema/extensions">
+<!-- Request Message Schema --><!-- Response Message Schema --><xsd:include schemaLocation="CalculatorGateway_InlineSchema1.xsd"/>
+    </xsd:schema>
+    </wsdl:types>
+
+    <wsdl:message name="CalculateRequestMessage">
+        <wsdl:part element="tns:CalculateRequest" name="parameters"/>
+    </wsdl:message>
+    <wsdl:message name="CalculateResponseMessage">
+        <wsdl:part element="tns:CalculateResponse" name="parameters"/>
+    </wsdl:message>
+
+    <wsdl:portType name="CalculatorGatewayPortType">
+        <wsdl:operation name="calculate">
+            <wsdl:input message="tns:CalculateRequestMessage"/>
+            <wsdl:output message="tns:CalculateResponseMessage"/>
+        </wsdl:operation>
+    </wsdl:portType>
+
+    <wsdl:binding name="CalculatorGatewayBinding" type="tns:CalculatorGatewayPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="calculate">
+            <soap:operation soapAction="http://com.ibm.ace/calculator/gateway/calculate"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output>
+                <soap:body use="literal"/>
+            </wsdl:output>
+        </wsdl:operation>
+    </wsdl:binding>
+
+    <wsdl:service name="CalculatorGatewayService">
+        <wsdl:port binding="tns:CalculatorGatewayBinding" name="CalculatorGatewayPort">
+            <soap:address location="http://localhost:7800/Gateway/Calculator"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>

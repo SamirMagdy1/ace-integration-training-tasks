@@ -1,0 +1,88 @@
+CREATE PROCEDURE readConfigFile(IN filePath CHARACTER)
+RETURNS CHARACTER
+LANGUAGE JAVA
+EXTERNAL NAME "com.ibm.ace.config.ConfigReader.readJsonFile";
+
+CREATE COMPUTE MODULE PrepareAndRoute_Compute
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        -- 1. Copy Properties & LocalEnvironment
+        SET OutputRoot.Properties = InputRoot.Properties;
+        SET OutputLocalEnvironment = InputLocalEnvironment;
+
+        -- 2. Generate Correlation ID for the full lifecycle tracking
+        DECLARE correlationId CHARACTER UUIDASCHAR;
+        SET Environment.Variables.CorrelationId = correlationId;
+
+        -- 3. Read External Config File dynamically from disk using Java
+        DECLARE configFilePath CHARACTER 'D:\NTI-HireReady\ValleysoftTasks\Task7\app_config.json';
+        DECLARE jsonString CHARACTER;
+
+        SET jsonString = readConfigFile(configFilePath);
+
+        IF jsonString IS NOT NULL AND jsonString <> '' THEN
+            CREATE LASTCHILD OF Environment DOMAIN('JSON') PARSE(
+                CAST(jsonString AS BLOB CCSID 1208)
+            );
+            SET Environment.Config = Environment.JSON.Data;
+        ELSE
+            THROW USER EXCEPTION CATALOG 'BKM' MESSAGE 1002 VALUES('Failed to read config file from: ' || configFilePath);
+        END IF;
+
+		DECLARE gat NAMESPACE 'http://com.ibm.ace/calculator/gateway';
+		
+		-- 4. Extract Input SOAP Data (Using Explicit Namespace)
+		DECLARE reqAction CHARACTER InputRoot.SOAP.Body.gat:CalculateRequest.action;
+		DECLARE intA INT InputRoot.SOAP.Body.gat:CalculateRequest.intA;
+		DECLARE intB INT InputRoot.SOAP.Body.gat:CalculateRequest.intB;
+		        SET Environment.Variables.Action = reqAction;
+
+        -- 5. Dynamic Routing Based on Action & Config (الآن يقرأ ديناميكياً من الـ JSON!)
+        IF reqAction = 'add' THEN
+            SET OutputLocalEnvironment.Destination.HTTP.RequestURL = Environment.Config.routing.sumAppUrl;
+        ELSEIF reqAction = 'sub' THEN
+            SET OutputLocalEnvironment.Destination.HTTP.RequestURL = Environment.Config.routing.subAppUrl;
+        ELSEIF reqAction = 'mul' THEN
+            SET OutputLocalEnvironment.Destination.HTTP.RequestURL = Environment.Config.routing.multiAppUrl;
+        ELSE
+            THROW USER EXCEPTION CATALOG 'BKM' MESSAGE 1001 VALUES('Invalid action type: ' || reqAction);
+        END IF;
+
+        SET OutputLocalEnvironment.Destination.HTTP.RequestMethod = 'POST';
+
+        -- 6. Log Frontend Request (req_soap) if enabled
+        DECLARE frontendSoapPayload CHARACTER;
+        IF Environment.Config.logging.logFrontendRequest = TRUE THEN
+            SET frontendSoapPayload = CAST(ASBITSTREAM(InputRoot.SOAP CCSID 1208) AS CHARACTER CCSID 1208);
+        ELSE
+            SET frontendSoapPayload = NULL;
+        END IF;
+
+        -- 7. Build Output JSON Request Body for App2/3/4
+        SET OutputRoot.BLOB = NULL;
+        SET OutputRoot.HTTPRequestHeader."Content-Type" = 'application/json';
+
+        CREATE LASTCHILD OF OutputRoot DOMAIN('JSON');
+        SET OutputRoot.JSON.Data.intA = intA;
+        SET OutputRoot.JSON.Data.intB = intB;
+
+        -- 8. Log Backend Request (req_json) if enabled
+        DECLARE backendJsonPayload CHARACTER;
+        IF Environment.Config.logging.logBackendRequest = TRUE THEN
+            SET backendJsonPayload = CAST(ASBITSTREAM(OutputRoot.JSON CCSID 1208) AS CHARACTER CCSID 1208);
+        ELSE
+            SET backendJsonPayload = NULL;
+        END IF;
+
+        -- 9. Insert DB Record for Initial Requests using PASSTHRU
+		PASSTHRU(
+		    'INSERT INTO APP1_PAYLOAD_LOGS (CORRELATION_ID, ACTION_TYPE, REQ_SOAP, REQ_JSON) VALUES (?, ?, ?, ?)',
+		    correlationId,
+		    reqAction,
+		    frontendSoapPayload,
+		    backendJsonPayload
+		);
+
+        RETURN TRUE;
+    END;
+END MODULE;

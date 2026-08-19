@@ -1,0 +1,39 @@
+CREATE COMPUTE MODULE Compute_Combine
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputRoot.Properties = InputRoot.Properties;
+		
+		IF EXISTS(Environment.SavedCorrelationID[]) THEN
+			SET OutputLocalEnvironment.REST.Response.CorrelationID = Environment.SavedCorrelationID;
+		END IF;
+
+		IF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp1[]) THEN
+			IF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp1.BLOB.BLOB[]) THEN
+				CREATE LASTCHILD OF OutputRoot.JSON.Data DOMAIN 'JSON' NAME 'Service1';
+				SET OutputRoot.JSON.Data.Service1.BLOB = InputRoot.ComIbmAggregateReplyBody.Resp1.BLOB.BLOB;
+			ELSEIF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp1.JSON.Data[]) THEN
+				SET OutputRoot.JSON.Data.Service1 = InputRoot.ComIbmAggregateReplyBody.Resp1.JSON.Data;
+			END IF;
+		END IF;
+
+		IF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp2[]) THEN
+			IF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp2.BLOB.BLOB[]) THEN
+				CREATE LASTCHILD OF OutputRoot.JSON.Data DOMAIN 'JSON' NAME 'Service2';
+				SET OutputRoot.JSON.Data.Service2.BLOB = InputRoot.ComIbmAggregateReplyBody.Resp2.BLOB.BLOB;
+			ELSEIF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp2.JSON.Data[]) THEN
+				SET OutputRoot.JSON.Data.Service2 = InputRoot.ComIbmAggregateReplyBody.Resp2.JSON.Data;
+			END IF;
+		END IF;
+
+		IF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp3[]) THEN
+			IF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp3.BLOB.BLOB[]) THEN
+				CREATE LASTCHILD OF OutputRoot.JSON.Data DOMAIN 'JSON' NAME 'Service3';
+				SET OutputRoot.JSON.Data.Service3.BLOB = InputRoot.ComIbmAggregateReplyBody.Resp3.BLOB.BLOB;
+			ELSEIF EXISTS(InputRoot.ComIbmAggregateReplyBody.Resp3.JSON.Data[]) THEN
+				SET OutputRoot.JSON.Data.Service3 = InputRoot.ComIbmAggregateReplyBody.Resp3.JSON.Data;
+			END IF;
+		END IF;
+
+		RETURN TRUE;
+	END;
+END MODULE;

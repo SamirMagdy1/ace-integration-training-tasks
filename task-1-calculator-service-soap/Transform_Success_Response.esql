@@ -1,0 +1,44 @@
+CREATE COMPUTE MODULE Transform_Success_Response
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+    	
+    	DECLARE cal NAMESPACE 'http://CalculatorService';
+        DECLARE resultVal CHARACTER;
+    	
+    	----------------------------------------------------
+    	IF FIELDNAME(InputRoot.SOAP.Body.*[1])='Fault' THEN
+
+		    SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.requestId =
+		        Environment.Variables.requestId;
+		
+		    SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.responseCode='500';
+		
+		    SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.responseMessage =
+		        'Cannot divide by zero';
+		
+		    RETURN TRUE;
+		
+		END IF;
+    	-----------------------------------------------------
+    	
+  
+
+		DECLARE ref REFERENCE TO InputRoot.SOAP.Body.*[1].*[2];
+		SET resultVal = FIELDVALUE(ref);
+
+        SET OutputRoot.XMLNSC.Envelope.(XMLNSC.NamespaceDecl)xmlns:soapenv = 'http://schemas.xmlsoap.org/soap/envelope/';
+        SET OutputRoot.XMLNSC.Envelope.(XMLNSC.NamespaceDecl)xmlns:cal     = 'http://CalculatorService';
+
+        SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.requestId       = Environment.Variables.requestId;
+        SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.responseCode    = '200';
+        SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.responseMessage = 'Success';
+        SET OutputRoot.XMLNSC.Envelope.Body.cal:CalculatorRequestResponse.result          = resultVal;
+
+        SET Environment.DBLog.RequestID       = Environment.Variables.requestId;
+        SET Environment.DBLog.Operation       = Environment.Variables.operation;
+        SET Environment.DBLog.ResponsePayload = CAST(ASBITSTREAM(OutputRoot.XMLNSC) AS CHARACTER CCSID 1208);
+        SET Environment.DBLog.ExceptionList   = CAST(NULL AS CHARACTER);
+
+        RETURN TRUE;
+    END;
+END MODULE;

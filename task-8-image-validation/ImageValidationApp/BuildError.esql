@@ -1,0 +1,18 @@
+CREATE COMPUTE MODULE BuildError
+
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+
+        DELETE FIELD OutputRoot.*;
+
+        CREATE LASTCHILD OF OutputRoot DOMAIN('JSON');
+
+        SET OutputRoot.JSON.Data.status = 'FAILED';
+        SET OutputRoot.JSON.Data.isImage = FALSE;
+        SET OutputRoot.JSON.Data.message = 'Invalid image';
+
+        RETURN TRUE;
+
+    END;
+
+END MODULE;

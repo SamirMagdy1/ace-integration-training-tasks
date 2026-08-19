@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?><xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="http://training.example.com/Calculator" xmlns:cal="http://training.example.com/Calculator" xmlns:ibmSchExtn="http://www.ibm.com/schema/extensions">
+
+  <xsd:element ibmSchExtn:docRoot="true" name="CalculatorRequest">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element name="requestId" type="xsd:string"/>
+        <xsd:element name="Num1" type="xsd:string"/>
+        <xsd:element name="Num2" type="xsd:string"/>
+        <xsd:element name="operation" type="xsd:string"/>
+      </xsd:sequence>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element ibmSchExtn:docRoot="true" name="CalculatorResponse">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element name="requestId" type="xsd:string"/>
+        <xsd:element name="responseCode" type="xsd:string"/>
+        <xsd:element name="responseMessage" type="xsd:string"/>
+        <xsd:element minOccurs="0" name="result" type="xsd:int"/>
+      </xsd:sequence>
+    </xsd:complexType>
+  </xsd:element>
+
+</xsd:schema>

@@ -1,0 +1,43 @@
+CREATE COMPUTE MODULE loggingToDB_Compute
+
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+
+	CREATE LASTCHILD OF Environment DOMAIN 'JSON'
+	PARSE(
+	    InputRoot.BLOB.BLOB,
+	    InputRoot.Properties.Encoding,
+	    1208
+	);
+
+        PASSTHRU
+        '
+        INSERT INTO Task3_LOG
+        (
+            REQUEST_ID,
+            STATUS,
+            JSON_REQUEST,
+            SOAP_REQUEST,
+            SOAP_RESPONSE,
+            JSON_RESPONSE,
+            CREATED_AT
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        '
+        TO Database.CalcLogDB
+        VALUES
+        (
+            Environment.JSON.Data.requestId,
+            Environment.JSON.Data.status,
+            Environment.JSON.Data.jsonRequest,
+            Environment.JSON.Data.soapRequest,
+            Environment.JSON.Data.soapResponse,
+            Environment.JSON.Data.jsonResponse,
+            CAST(Environment.JSON.Data.createdAt AS TIMESTAMP)
+        );
+
+        RETURN TRUE;
+
+    END;
+
+END MODULE;

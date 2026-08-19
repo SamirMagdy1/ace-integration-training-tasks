@@ -1,0 +1,47 @@
+CREATE COMPUTE MODULE DmdProcessFlow_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputRoot.Properties.MessageDomain = 'DFDL';
+		SET OutputRoot.Properties.MessageSet    = '{IPN_SharedLib_V2}';
+		SET OutputRoot.Properties.MessageType   = '{}:DmdResFile';
+
+		
+		DECLARE itemCount INTEGER 0;
+		SET itemCount = CARDINALITY(InputRoot.DFDL.DmdReqFile.Transaction[]);
+
+		CREATE FIELD OutputRoot.DFDL.DmdResFile;
+		DECLARE refOutFile REFERENCE TO OutputRoot.DFDL.DmdResFile;
+
+		DECLARE i INTEGER 1;
+		WHILE i <= itemCount DO
+			
+			DECLARE refInTx REFERENCE TO InputRoot.DFDL.DmdReqFile.Transaction[i];
+			
+			CREATE LASTCHILD OF refOutFile NAME 'Transaction';
+			DECLARE refOutTx REFERENCE TO refOutFile.Transaction[i];
+
+			DECLARE currentId CHARACTER '';
+			SET currentId = SUBSTRING(COALESCE(refInTx.TransactionId, '') FROM 1 FOR 36);
+			SET refOutTx.TransactionId = currentId;
+
+			IF refInTx.PayeeIPA IS NOT NULL AND refInTx.PayeeIPA <> '' 
+			   AND CAST(COALESCE(refInTx.TransactionAmount, '0') AS DECIMAL) > 0 THEN
+			   
+			   	SET refOutTx.Status      = 'SUCCESS';
+				SET refOutTx.ErrorCode   = '00000';
+				SET refOutTx.Description = 'Success';
+
+			ELSE
+				
+				SET refOutTx.Status      = 'FAILURE';
+				SET refOutTx.ErrorCode   = '80081';
+				SET refOutTx.Description = 'FAILURE';
+
+			END IF;
+
+			SET i = i + 1;
+		END WHILE;
+
+		RETURN TRUE;
+	END;
+END MODULE;

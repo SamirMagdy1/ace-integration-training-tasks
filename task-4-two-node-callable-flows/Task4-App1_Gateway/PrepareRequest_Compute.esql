@@ -1,0 +1,27 @@
+CREATE COMPUTE MODULE PrepareRequest_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE vRequestId CHARACTER;
+		DECLARE vCountry CHARACTER;
+		
+		-- Extract requestId (may be absent)
+		SET vRequestId = FIELDVALUE(InputRoot.XMLNSC.root.requestId);
+		
+		-- Extract country, default to Egypt if missing
+		IF FIELDVALUE(InputRoot.XMLNSC.root.country) IS NULL 
+		   OR InputRoot.XMLNSC.root.country = '' THEN
+			SET vCountry = 'Egypt';
+		ELSE
+			SET vCountry = InputRoot.XMLNSC.root.country;
+		END IF;
+		
+		-- Store values needed later for the XML reply (message tree will change after calling App2)
+		SET Environment.RequestContext.requestId = vRequestId;
+		SET Environment.RequestContext.country   = vCountry;
+		
+		-- Pass the full original message through to App2 unchanged
+		SET OutputRoot = InputRoot;
+		
+		RETURN TRUE;
+	END;
+END MODULE;

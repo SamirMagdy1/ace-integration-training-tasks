@@ -1,0 +1,30 @@
+CREATE COMPUTE MODULE GetTokenAndBuildRequest
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		-- Copy Properties & LocalEnvironment to preserve variables across nodes
+		SET OutputRoot.Properties = InputRoot.Properties;
+		SET OutputLocalEnvironment = InputLocalEnvironment;
+
+		-- Save incoming 'a' and 'b' into LocalEnvironment
+		SET OutputLocalEnvironment.Variables.InputA = InputRoot.JSON.Data.intA;
+		SET OutputLocalEnvironment.Variables.InputB = InputRoot.JSON.Data.intB;
+
+		-- 1. Set Header for OAuth Form URL Encoded
+		SET OutputRoot.HTTPRequestHeader."Content-Type" = 'application/x-www-form-urlencoded';
+
+		-- 2. Build Payload
+		DECLARE bodyString CHARACTER;
+		SET bodyString = 'grant_type=client_credentials' ||
+		                 '&client_id=bae56468c71b2fa0af4f66d8f18ec7ac' ||
+		                 '&client_secret=3dabadeade553bfda497929a900de077' ||
+		                 '&scope=calculate';
+
+		SET OutputRoot.BLOB.BLOB = CAST(bodyString AS BLOB CCSID 1208);
+
+		-- 3. HTTP Overrides
+		SET OutputLocalEnvironment.Destination.HTTP.RequestURL = 'https://apic1-gw-gateway-cp4i.apps.itz-c3rce2.hub04-lb.techzone.ibm.com/nti-org/smsmcatalog/smsmcal-oauth-provider/oauth2/token';
+		SET OutputLocalEnvironment.Destination.HTTP.RequestMethod = 'POST';
+
+		RETURN TRUE;
+	END;
+END MODULE;

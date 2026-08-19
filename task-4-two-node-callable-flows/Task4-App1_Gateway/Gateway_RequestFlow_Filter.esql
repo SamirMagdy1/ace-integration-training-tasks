@@ -1,0 +1,6 @@
+CREATE FILTER MODULE Gateway_RequestFlow_Filter
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		RETURN Environment.RequestContext.isValid = TRUE;
+	END;
+END MODULE;

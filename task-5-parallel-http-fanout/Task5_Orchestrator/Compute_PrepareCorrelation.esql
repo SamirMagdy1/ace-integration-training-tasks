@@ -1,0 +1,12 @@
+
+
+CREATE COMPUTE MODULE Compute_PrepareCorrelation
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputRoot = InputRoot;
+		SET OutputLocalEnvironment = InputLocalEnvironment;
+		SET OutputLocalEnvironment.REST.Response.CorrelationID = UUIDASBLOB;
+		
+		RETURN TRUE;
+	END;
+END MODULE;

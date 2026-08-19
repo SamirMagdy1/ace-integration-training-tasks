@@ -1,0 +1,70 @@
+CREATE COMPUTE MODULE App2_ParseSOAPResponse
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE soapRespBlob BLOB;
+		
+		SET soapRespBlob = ASBITSTREAM(
+		    InputRoot.XMLNSC,
+		    InputRoot.Properties.Encoding,
+		    InputRoot.Properties.CodedCharSetId
+		);
+		
+		SET Environment.Log.SoapResponse =
+		    CAST(soapRespBlob AS CHARACTER CCSID 1208);
+		
+		SET OutputRoot.Properties = InputRoot.Properties;
+
+		DECLARE elementName CHARACTER Environment.Variables.elementName;
+
+		DECLARE httpIdStr CHARACTER Environment.Variables.HTTP_ID_STR;
+		DECLARE httpID BLOB BASE64DECODE(httpIdStr);
+
+		DECLARE bodyRef REFERENCE TO InputRoot.XMLNSC;
+		MOVE bodyRef LASTCHILD; 
+		MOVE bodyRef FIRSTCHILD TYPE Name; 
+		DECLARE respRef REFERENCE TO bodyRef;
+		MOVE respRef FIRSTCHILD TYPE Name;
+		DECLARE resultRef REFERENCE TO respRef;
+		MOVE resultRef FIRSTCHILD;
+
+		WHILE LASTMOVE(resultRef) = TRUE AND (FIELDNAME(resultRef) = 'xmlns' OR CONTAINS(FIELDVALUE(resultRef), 'http://')) DO
+			MOVE resultRef NEXTSIBLING;
+		END WHILE;
+
+		DECLARE resultVal CHARACTER FIELDVALUE(resultRef);
+
+		IF resultVal IS NULL OR resultVal = '' THEN
+			THROW USER EXCEPTION VALUES('Could not find the result for ' || elementName);
+		END IF;
+
+		CREATE NEXTSIBLING OF OutputRoot.Properties DOMAIN 'MQMD';
+		SET OutputRoot.MQMD.Format = 'MQSTR';
+
+		SET OutputRoot.Properties.MessageDomain = 'JSON';
+		SET OutputRoot.JSON.Data.statusCode = 200;
+		SET OutputRoot.JSON.Data.message = 'success';
+		SET OutputRoot.JSON.Data.requestId = Environment.Variables.requestId;
+		SET OutputRoot.JSON.Data.result = CAST(resultVal AS INTEGER);
+
+		SET OutputRoot.JSON.Data._httpId = httpIdStr;
+		
+		DECLARE jsonRespBlob BLOB;
+
+		SET jsonRespBlob = ASBITSTREAM(
+		    OutputRoot.JSON,
+		    InputRoot.Properties.Encoding,
+		    InputRoot.Properties.CodedCharSetId
+		);
+		
+		SET Environment.Log.JsonResponse =
+		    CAST(jsonRespBlob AS CHARACTER CCSID 1208);
+		    
+		SET Environment.Log.requestId = Environment.JSON.Data.requestId;
+		SET Environment.Log.Status = 'SUCCESS';
+		
+		SET Environment.Response.JSON = OutputRoot.JSON;
+
+		RETURN TRUE;
+	END;
+END MODULE;
+

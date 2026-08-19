@@ -1,0 +1,51 @@
+CREATE COMPUTE MODULE BuildXMLReply_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE vRequestId CHARACTER Environment.RequestContext.requestId;
+		DECLARE vCountry   CHARACTER Environment.RequestContext.country;
+		DECLARE vTotal     INTEGER;
+		DECLARE i INTEGER 1;
+		
+		SET vTotal = CARDINALITY(InputRoot.JSON.Data.universities.Item[]);
+		
+		SET OutputRoot.XMLNSC.root.requestId = vRequestId;
+		SET OutputRoot.XMLNSC.root.country = vCountry;
+		SET OutputRoot.XMLNSC.root.totalReturned = vTotal;
+		
+		WHILE i <= vTotal DO
+			DECLARE srcUni REFERENCE TO InputRoot.JSON.Data.universities.Item[i];
+			
+			SET OutputRoot.XMLNSC.root.universities[i].universityName = FIELDVALUE(srcUni.name);
+			SET OutputRoot.XMLNSC.root.universities[i].countryCode = FIELDVALUE(srcUni.alpha_two_code);
+			
+			IF FIELDVALUE(srcUni.{'state-province'}) IS NOT NULL THEN
+				SET OutputRoot.XMLNSC.root.universities[i].state = FIELDVALUE(srcUni.{'state-province'});
+			END IF;
+			
+			IF CARDINALITY(srcUni.domains.Item[]) > 0 THEN
+				DECLARE j INTEGER 1;
+				DECLARE totalDomains INTEGER CARDINALITY(srcUni.domains.Item[]);
+				WHILE j <= totalDomains DO
+					SET OutputRoot.XMLNSC.root.universities[i].domains.domain[j] = FIELDVALUE(srcUni.domains.Item[j]);
+					SET j = j + 1;
+				END WHILE;
+			END IF;
+			
+			IF CARDINALITY(srcUni.web_pages.Item[]) > 0 THEN
+				DECLARE k INTEGER 1;
+				DECLARE totalSites INTEGER CARDINALITY(srcUni.web_pages.Item[]);
+				WHILE k <= totalSites DO
+					SET OutputRoot.XMLNSC.root.universities[i].websites.url[k] = FIELDVALUE(srcUni.web_pages.Item[k]);
+					SET k = k + 1;
+				END WHILE;
+			END IF;
+			
+			SET i = i + 1;
+		END WHILE;
+		
+		SET OutputRoot.XMLNSC.root.status = 'SUCCESS';
+		SET OutputRoot.XMLNSC.root.timestamp = CURRENT_TIMESTAMP;
+		
+		RETURN TRUE;
+	END;
+END MODULE;

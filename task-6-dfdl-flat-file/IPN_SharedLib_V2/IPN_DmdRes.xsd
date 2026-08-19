@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" 
+            xmlns:dfdl="http://www.ogf.org/dfdl/dfdl-1.0/" 
+            xmlns:fmt="http://www.ibm.com/dfdl/GeneralPurposeFormat" 
+            xmlns:ibmSchExtn="http://www.ibm.com/schema/extensions">
+
+    <xsd:import namespace="http://www.ibm.com/dfdl/GeneralPurposeFormat" schemaLocation="IBMdefined/GeneralPurposeFormat.xsd"/>
+
+    <!-- Schema Annotation Format -->
+    <xsd:annotation>
+        <xsd:appinfo source="http://www.ogf.org/dfdl/">
+            <dfdl:format documentFinalTerminatorCanBeMissing="yes" 
+                         encoding="ISO-8859-1" 
+                         escapeSchemeRef="" 
+                         lengthKind="explicit" 
+                         occursCountKind="implicit" 
+                         ref="fmt:GeneralPurposeFormat" 
+                         sequenceKind="ordered" 
+                         textPadKind="padChar" 
+                         textStringPadCharacter="%SP;" 
+                         textTrimKind="none"
+                         textStringJustification="left"/>
+        </xsd:appinfo>
+    </xsd:annotation>
+
+    <!-- Root Element -->
+    <xsd:element dfdl:encoding="ISO-8859-1" dfdl:lengthKind="implicit" ibmSchExtn:docRoot="true" name="DmdResFile">
+        <xsd:complexType>
+            <xsd:sequence dfdl:separator="%CR;%LF;" dfdl:separatorPosition="infix" dfdl:separatorSuppressionPolicy="anyEmpty">
+                <xsd:element dfdl:lengthKind="implicit" dfdl:occursCountKind="implicit" maxOccurs="unbounded" name="Transaction">
+                    <xsd:complexType>
+                        <xsd:sequence dfdl:separator="">
+                            <xsd:element dfdl:length="36" name="TransactionId" type="xsd:string"/>
+                            <xsd:element dfdl:length="7" name="Status" type="xsd:string"/>
+                            <xsd:element dfdl:length="5" name="ErrorCode" type="xsd:string"/>
+                            <xsd:element dfdl:length="100" name="Description" type="xsd:string"/>
+                        </xsd:sequence>
+                    </xsd:complexType>
+                </xsd:element>
+            </xsd:sequence>
+        </xsd:complexType>
+    </xsd:element>
+
+</xsd:schema>

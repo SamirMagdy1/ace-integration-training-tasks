@@ -1,0 +1,35 @@
+CREATE COMPUTE MODULE BuildApicRequest
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        -- 1. Copy Properties & LocalEnvironment
+        SET OutputRoot.Properties = InputRoot.Properties;
+        SET OutputLocalEnvironment = InputLocalEnvironment;
+
+        -- 2. Parse OAuth Token
+        CREATE LASTCHILD OF Environment DOMAIN('JSON')
+            PARSE(InputRoot.BLOB.BLOB 
+                  CCSID InputRoot.Properties.CodedCharSetId
+                  ENCODING InputRoot.Properties.Encoding);
+
+        DECLARE accessToken CHARACTER Environment.JSON.Data.access_token;
+
+        -- 3. Clear Body totally
+        SET OutputRoot.BLOB = NULL;
+
+        -- 4. Set Headers FIRST
+        SET OutputRoot.HTTPRequestHeader."Content-Type" = 'application/json';
+        SET OutputRoot.HTTPRequestHeader."Authorization" = 'Bearer ' || accessToken;
+
+        -- 5. Build Native JSON Domain Body
+        CREATE LASTCHILD OF OutputRoot DOMAIN('JSON');
+        SET OutputRoot.JSON.Data.intA = CAST(InputLocalEnvironment.Variables.InputA AS INTEGER);
+        SET OutputRoot.JSON.Data.intB = CAST(InputLocalEnvironment.Variables.InputB AS INTEGER);
+
+        -- 6. Dynamic Destination URL & Method
+        SET OutputLocalEnvironment.Destination.HTTP.RequestURL =
+            'https://apic1-gw-gateway-cp4i.apps.itz-c3rce2.hub04-lb.techzone.ibm.com/nti-org/smsmcatalog/smsmcalculator/Subtract';
+        SET OutputLocalEnvironment.Destination.HTTP.RequestMethod = 'POST';
+
+        RETURN TRUE;
+    END;
+END MODULE;

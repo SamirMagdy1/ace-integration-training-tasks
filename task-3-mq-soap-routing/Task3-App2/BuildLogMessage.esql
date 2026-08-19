@@ -1,0 +1,30 @@
+CREATE COMPUTE MODULE BuildLogMessage
+
+CREATE FUNCTION Main() RETURNS BOOLEAN
+BEGIN
+
+    DECLARE originalResponse REFERENCE TO Environment.Response.JSON;
+
+    DELETE FIELD OutputRoot.*;
+    SET OutputRoot.Properties.MessageDomain = 'JSON';
+
+    CREATE FIELD OutputRoot.JSON.Data;
+
+    SET OutputRoot.JSON.Data.requestId    = Environment.Log.requestId;
+    SET OutputRoot.JSON.Data.status       = Environment.Log.Status;
+    SET OutputRoot.JSON.Data.jsonRequest  = Environment.Log.JsonRequest;
+    SET OutputRoot.JSON.Data.soapRequest  = Environment.Log.SoapRequest;
+    SET OutputRoot.JSON.Data.soapResponse = Environment.Log.SoapResponse;
+    SET OutputRoot.JSON.Data.jsonResponse = Environment.Log.JsonResponse;
+    SET OutputRoot.JSON.Data.createdAt    = CURRENT_TIMESTAMP;
+
+    PROPAGATE TO TERMINAL 'out1' ;
+
+    DELETE FIELD OutputRoot.*;
+    SET OutputRoot.JSON = originalResponse;
+
+    RETURN TRUE;
+
+END;
+
+END MODULE;

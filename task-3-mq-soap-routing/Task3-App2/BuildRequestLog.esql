@@ -1,0 +1,27 @@
+CREATE COMPUTE MODULE BuildRequestLog
+
+CREATE FUNCTION Main() RETURNS BOOLEAN
+BEGIN
+
+    DELETE FIELD OutputRoot.*;
+
+    SET OutputRoot.Properties.MessageDomain = 'JSON';
+
+    CREATE FIELD OutputRoot.JSON.Data;
+
+    SET OutputRoot.JSON.Data.stage = 'REQUEST';
+
+    SET OutputRoot.JSON.Data.requestId =
+        Environment.Variables.requestId;
+
+    SET OutputRoot.JSON.Data.jsonRequest =
+        Environment.Log.JsonRequest;
+
+    SET OutputRoot.JSON.Data.soapRequest =
+        Environment.Log.SoapRequest;
+
+    RETURN TRUE;
+
+END;
+
+END MODULE;

@@ -1,0 +1,79 @@
+CREATE COMPUTE MODULE FilterUniversities_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE vNameContains    CHARACTER Environment.Filters.nameContains;
+		DECLARE vStartsWith      CHARACTER Environment.Filters.startsWith;
+		DECLARE vMaxResults      INTEGER   Environment.Filters.maxResults;
+		DECLARE vOnlyWithState   BOOLEAN   Environment.Filters.onlyWithState;
+		DECLARE vIncludeDomains  BOOLEAN   Environment.Filters.includeDomains;
+		DECLARE vIncludeWebsites BOOLEAN   Environment.Filters.includeWebsites;
+		DECLARE vCount INTEGER 0;
+
+		-- Mark the output field as a JSON array
+		CREATE FIELD OutputRoot.JSON.Data.universities IDENTITY (JSON.Array) universities;
+
+		DECLARE i INTEGER 1;
+		DECLARE totalUnis INTEGER CARDINALITY(InputRoot.JSON.Data.Item[]);
+
+		WHILE i <= totalUnis DO
+
+			DECLARE currentUni REFERENCE TO InputRoot.JSON.Data.Item[i];
+			DECLARE vName CHARACTER FIELDVALUE(currentUni.name);
+			DECLARE vState CHARACTER FIELDVALUE(currentUni.{'state-province'});
+			DECLARE vNameLower CHARACTER LCASE(vName);
+			DECLARE vNameContainsLower CHARACTER;
+			DECLARE vMatches BOOLEAN TRUE;
+
+			-- Condition 1: nameContains (case-insensitive)
+			IF vNameContains IS NOT NULL AND vNameContains <> '' THEN
+				SET vNameContainsLower = LCASE(vNameContains);
+				IF POSITION(vNameContainsLower IN vNameLower) = 0 THEN
+					SET vMatches = FALSE;
+				END IF;
+			END IF;
+
+			-- Condition 2: startsWith
+			IF vMatches AND vStartsWith IS NOT NULL AND vStartsWith <> '' THEN
+				IF LEFT(vName, LENGTH(vStartsWith)) <> vStartsWith THEN
+					SET vMatches = FALSE;
+				END IF;
+			END IF;
+
+			-- Condition 3: onlyWithState
+			IF vMatches AND vOnlyWithState = TRUE THEN
+				IF vState IS NULL THEN
+					SET vMatches = FALSE;
+				END IF;
+			END IF;
+
+			-- Condition 4: maxResults - stop adding once reached
+			IF vMatches AND vCount < vMaxResults THEN
+
+				SET vCount = vCount + 1;
+
+				SET OutputRoot.JSON.Data.universities.Item[vCount].name = vName;
+				SET OutputRoot.JSON.Data.universities.Item[vCount].{'state-province'} = vState;
+				SET OutputRoot.JSON.Data.universities.Item[vCount].alpha_two_code = FIELDVALUE(currentUni.alpha_two_code);
+				SET OutputRoot.JSON.Data.universities.Item[vCount].country = FIELDVALUE(currentUni.country);
+
+				-- Condition 5: includeDomains
+				IF vIncludeDomains = TRUE THEN
+					SET OutputRoot.JSON.Data.universities.Item[vCount].domains = currentUni.domains;
+				END IF;
+
+				-- Condition 6: includeWebsites
+				IF vIncludeWebsites = TRUE THEN
+					SET OutputRoot.JSON.Data.universities.Item[vCount].web_pages = currentUni.web_pages;
+				END IF;
+
+			END IF;
+
+			SET i = i + 1;
+		END WHILE;
+
+		-- Keep original request context available for App1 to use later
+		SET OutputLocalEnvironment = InputLocalEnvironment;
+
+		RETURN TRUE;
+	END;
+END MODULE;

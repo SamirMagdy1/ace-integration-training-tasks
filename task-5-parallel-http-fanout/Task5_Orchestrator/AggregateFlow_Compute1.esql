@@ -1,0 +1,10 @@
+CREATE COMPUTE MODULE AggregateFlow_Compute1
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        SET OutputRoot = InputRoot;
+        SET OutputLocalEnvironment = InputLocalEnvironment;
+        SET OutputLocalEnvironment.Destination.HTTP.RequestURL = Environment.Service2Url;
+
+        RETURN TRUE;
+    END;
+END MODULE;

@@ -1,0 +1,34 @@
+CREATE COMPUTE MODULE BuildBackendURL_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		DECLARE vCountry CHARACTER;
+		
+		-- Default to Egypt if country not provided
+		IF FIELDVALUE(InputRoot.XMLNSC.root.country) IS NULL 
+		   OR InputRoot.XMLNSC.root.country = '' THEN
+			SET vCountry = 'Egypt';
+		ELSE
+			SET vCountry = InputRoot.XMLNSC.root.country;
+		END IF;
+		
+		-- Save filters into Environment BEFORE the HTTP call overwrites the message
+		SET Environment.Filters.nameContains   = InputRoot.XMLNSC.root.filters.nameContains;
+		SET Environment.Filters.startsWith     = InputRoot.XMLNSC.root.filters.startsWith;
+		SET Environment.Filters.maxResults     = CAST(InputRoot.XMLNSC.root.filters.maxResults AS INTEGER);
+		SET Environment.Filters.onlyWithState  = CAST(InputRoot.XMLNSC.root.filters.onlyWithState AS BOOLEAN);
+		SET Environment.Filters.includeDomains  = CAST(InputRoot.XMLNSC.root.options.includeDomains AS BOOLEAN);
+		SET Environment.Filters.includeWebsites = CAST(InputRoot.XMLNSC.root.options.includeWebsites AS BOOLEAN);
+		
+		-- Also keep country + requestId (if present) for later use in App1's reply
+		SET Environment.OriginalRequest.country = vCountry;
+		
+		-- Pass message through unchanged
+		SET OutputRoot = InputRoot;
+		
+		-- Build the dynamic URL for the HTTPRequest node
+		SET OutputLocalEnvironment.Destination.HTTP.RequestURL = 
+			'http://universities.hipolabs.com/search?country=' || vCountry;
+		
+		RETURN TRUE;
+	END;
+END MODULE;

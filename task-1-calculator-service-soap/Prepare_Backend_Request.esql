@@ -1,0 +1,93 @@
+
+CREATE COMPUTE MODULE Prepare_Backend_Request 
+
+CREATE FUNCTION Main() RETURNS BOOLEAN
+BEGIN
+
+	SET Environment.DBLog.RequestPayload  = CAST(ASBITSTREAM(InputRoot.SOAP) AS CHARACTER CCSID 1208);
+	
+    DECLARE ref REFERENCE TO InputRoot.SOAP.Body.*[1];
+
+    MOVE ref FIRSTCHILD;
+
+    WHILE LASTMOVE(ref) DO
+        SET Environment.Variables.{FIELDNAME(ref)} = FIELDVALUE(ref);
+        MOVE ref NEXTSIBLING;
+    END WHILE;
+
+    IF COALESCE(Environment.Variables.requestId,'') = '' THEN
+        SET Environment.Error.Message = 'Missing Request Id';
+        THROW USER EXCEPTION MESSAGE 4001;
+    END IF;
+
+    -- Validate Num1
+    IF NOT IsInteger(Environment.Variables.Num1) THEN
+        SET Environment.Error.Message = 'Invalid Num1';
+        THROW USER EXCEPTION MESSAGE 4002;
+    END IF;
+
+    -- Validate Num2
+    IF NOT IsInteger(Environment.Variables.Num2) THEN
+        SET Environment.Error.Message = 'Invalid Num2';
+        THROW USER EXCEPTION MESSAGE 4003;
+    END IF;
+
+    -- Convert to Integer
+    SET Environment.Variables.Num1 =
+        CAST(Environment.Variables.Num1 AS INTEGER);
+
+    SET Environment.Variables.Num2 =
+        CAST(Environment.Variables.Num2 AS INTEGER);
+
+    -- Validate Operation
+    SET Environment.Variables.operation =
+        UPPER(TRIM(Environment.Variables.operation));
+
+    IF Environment.Variables.operation
+        NOT IN ('ADD','SUB','MUL','DIV') THEN
+
+        SET Environment.Error.Message = 'Invalid Operation';
+        THROW USER EXCEPTION MESSAGE 4004;
+
+    END IF;
+
+    RETURN TRUE;
+
+END;
+
+
+CREATE FUNCTION IsInteger(value CHARACTER) RETURNS BOOLEAN
+BEGIN
+
+    DECLARE i INTEGER 1;
+    DECLARE c CHARACTER;
+
+    IF value IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    SET value = TRIM(value);
+
+    IF LENGTH(value)=0 THEN
+        RETURN FALSE;
+    END IF;
+
+    WHILE i <= LENGTH(value) DO
+
+        SET c = SUBSTRING(value FROM i FOR 1);
+
+        IF c<'0' OR c>'9' THEN
+            RETURN FALSE;
+        END IF;
+
+        SET i=i+1;
+
+    END WHILE;
+
+    RETURN TRUE;
+
+END;
+
+END MODULE;
+
+

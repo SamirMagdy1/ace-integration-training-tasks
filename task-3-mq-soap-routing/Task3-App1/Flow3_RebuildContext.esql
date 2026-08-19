@@ -1,0 +1,25 @@
+CREATE COMPUTE MODULE Flow3_RebuildContext
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		CREATE LASTCHILD OF OutputRoot DOMAIN 'JSON'
+		PARSE(
+			InputRoot.BLOB.BLOB,
+			InputRoot.Properties.Encoding,
+			InputRoot.Properties.CodedCharSetId
+		);
+
+		SET OutputRoot.Properties = InputRoot.Properties;
+		SET OutputRoot.Properties.MessageDomain = 'JSON';
+		SET OutputRoot.Properties.ContentType = 'application/json';
+
+		-- نرجّع الـ RequestIdentifier الأصلي كامل من الـ base64 المخزن في الرسالة
+		CREATE FIELD OutputLocalEnvironment.Destination.HTTP;
+		SET OutputLocalEnvironment.Destination.HTTP.RequestIdentifier = 
+			BASE64DECODE(CAST(OutputRoot.JSON.Data._httpId AS CHARACTER));
+
+		-- نمسح الحقل الداخلي من الرد النهائي عشان العميل مايشوفوش
+		DELETE FIELD OutputRoot.JSON.Data._httpId;
+
+		RETURN TRUE;
+	END;
+END MODULE;

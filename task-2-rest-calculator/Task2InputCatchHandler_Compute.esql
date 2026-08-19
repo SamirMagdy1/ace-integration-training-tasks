@@ -1,0 +1,38 @@
+CREATE COMPUTE MODULE Task2InputCatchHandler_Compute
+    CREATE FUNCTION Main() RETURNS BOOLEAN
+    BEGIN
+        DECLARE errMsg CHARACTER;
+        DECLARE reqId  CHARACTER;
+
+        -- Read the exception text, with fallbacks in case the nesting depth differs
+        SET errMsg = COALESCE(
+            InputExceptionList.RecoverableException[1].RecoverableException[1].UserException[1].Insert[1].Text,
+            InputExceptionList.RecoverableException[1].UserException[1].Insert[1].Text,
+            InputExceptionList.UserException[1].Insert[1].Text,
+            InputExceptionList.RecoverableException[1].Text,
+            'Invalid request');
+
+        SET reqId = COALESCE(Environment.Calc.RequestId, InputRoot.JSON.Data.requestId, '');
+
+        -- Build JSON response
+        SET OutputRoot.JSON.Data.statusCode   = 400;
+        SET OutputRoot.JSON.Data.message      = 'Failed';
+        SET OutputRoot.JSON.Data.requestId    = reqId;
+        SET OutputRoot.JSON.Data.errorMessage = errMsg;
+
+        -- Return HTTP 400
+        SET OutputLocalEnvironment.Destination.HTTP.ReplyStatusCode = 400;
+
+        -- Log this failed transaction
+        CALL LogToDatabase(
+            reqId,
+            COALESCE(Environment.Log.OgReqBody, ''),
+            COALESCE(Environment.Log.ServiceReqBody, ''),
+            '',
+            TreeToJSONString(OutputRoot),
+            errMsg
+        );
+
+        RETURN TRUE;
+    END;
+END MODULE;

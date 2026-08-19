@@ -1,0 +1,32 @@
+--BROKER SCHEMA CalculatorIntegration
+
+CREATE PROCEDURE LogToDatabase(
+	IN pReqId          CHARACTER,
+	IN pOgReqBody       CHARACTER,
+	IN pServiceReqBody  CHARACTER,
+	IN pServiceResBody  CHARACTER,
+	IN pOgResBody       CHARACTER,
+	IN pException       CHARACTER)
+BEGIN
+	PASSTHRU(
+		'INSERT INTO dbo.Task2Log
+		 (ReqId, OgReqBody, ServiceReqBody, ServiceResBody, OgResBody, Exception)
+		 VALUES (?, ?, ?, ?, ?, ?)',
+		COALESCE(pReqId, ''),
+		COALESCE(pOgReqBody, ''),
+		COALESCE(pServiceReqBody, ''),
+		COALESCE(pServiceResBody, ''),
+		COALESCE(pOgResBody, ''),
+		COALESCE(pException, '')
+	);
+END;
+
+
+CREATE PROCEDURE TreeToJSONString(IN fullRoot REFERENCE) RETURNS CHARACTER
+BEGIN
+	RETURN CAST(ASBITSTREAM(
+			fullRoot.JSON,
+			546,
+			1208
+		) AS CHARACTER CCSID 1208);
+END;

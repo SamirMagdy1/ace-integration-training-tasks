@@ -1,0 +1,10 @@
+CREATE COMPUTE MODULE BuildErrorReply_Compute
+	CREATE FUNCTION Main() RETURNS BOOLEAN
+	BEGIN
+		SET OutputRoot.XMLNSC.root.status = 'Failed';
+		SET OutputRoot.XMLNSC.root.error.code = 'E1001';
+		SET OutputRoot.XMLNSC.root.error.description = 'Country is mandatory';
+		
+		RETURN TRUE;
+	END;
+END MODULE;
